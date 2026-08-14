@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 )
 
-var ErrNotSetup error = fmt.Errorf("rslnk has not been setup yet")
+var ErrNotSetup error = fmt.Errorf("rslnk has not been set up yet")
 
 const APP_NAME = "rslnk"
 

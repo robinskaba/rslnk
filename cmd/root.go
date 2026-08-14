@@ -9,9 +9,9 @@ import (
 
 var rootCmd = &cobra.Command{
 	Use:     "rslnk",
-	Short:   "TODO",
-	Long:    "TODO",
-	Example: "TODO",
+	Short:   "tool for creating persistent Roblox Studio shortcuts",
+	Long:    "tool for creating persistent Roblox Studio shortcuts with specific launch arguments",
+	Example: "rslnk add \"My Game\" --place 123 --universe 456",
 }
 
 func Run() {

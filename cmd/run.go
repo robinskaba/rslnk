@@ -12,15 +12,15 @@ import (
 
 var runCmd = &cobra.Command{
 	Use:   "run",
-	Short: "TODO",
-	Long:  "TODO",
+	Short: "run Roblox Studio via shortcut",
+	Long:  "launch Roblox Studio using a generated shortcut, applying any configured arguments",
 	Run:   runRunCmd,
 }
 
 func init() {
-	runCmd.Flags().String("place", "", "TODO desc")
-	runCmd.Flags().String("universe", "", "TODO desc")
-	runCmd.Flags().String("self", "", "TODO desc") // path to the shortcut used
+	runCmd.Flags().String("place", "", "id of the place to open")
+	runCmd.Flags().String("universe", "", "id of the universe to open")
+	runCmd.Flags().String("self", "", "path to the shortcut used") // path to the shortcut used
 	rootCmd.AddCommand(runCmd)
 }
 
@@ -37,7 +37,7 @@ func runRunCmd(cmd *cobra.Command, args []string) {
 	if placeId != "" || universeId != "" {
 		runArgs = []string{"--task", "EditPlace", "--placeId", placeId, "--universeId", universeId}
 	} else if !(placeId == "" && universeId == "") {
-		ux.Misuse(out, "requires both place id and universe id or neither")
+		ux.Misuse(out, "specify both place id and universe id, or neither")
 	}
 
 	// update shortcut icon with latest versions

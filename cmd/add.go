@@ -13,17 +13,17 @@ import (
 
 var addCmd = &cobra.Command{
 	Use:   "add",
-	Short: "TODO",
-	Long:  "TODO",
+	Short: "add a shortcut to a place",
+	Long:  "create a new shortcut to open Roblox Studio to a specific place",
 	Args:  cobra.ExactArgs(1), // shortcut destination / name
 	Run:   runAdd,
 }
 
 func init() {
-	addCmd.PersistentFlags().Bool("apps", false, "adds the shortcut to Windows Search Menu")
+	addCmd.PersistentFlags().Bool("apps", false, "add the shortcut to Windows Search Menu")
 
-	addCmd.Flags().String("place", "", "defines the id of the place to open")
-	addCmd.Flags().String("universe", "", "defines the id of the universe of the place")
+	addCmd.Flags().String("place", "", "id of the place to open")
+	addCmd.Flags().String("universe", "", "id of the universe of the place")
 
 	rootCmd.AddCommand(addCmd)
 }
@@ -39,13 +39,13 @@ func runAdd(cmd *cobra.Command, args []string) {
 	if placeId != "" || universeId != "" {
 		shortcutArgs = append(shortcutArgs, []string{"--place", placeId, "--universe", universeId}...)
 	} else if !(placeId == "" && universeId == "") {
-		ux.Misuse(out, "specify both place id and universe id or neither")
+		ux.Misuse(out, "specify both place id and universe id, or neither")
 	}
 
 	self, err := app.GetBackgroundExe()
 	if err != nil {
 		if errors.Is(err, app.ErrNotSetup) {
-			ux.Misuse(out, "rslnk is not setup yet, run './rslnk.exe setup' on the downloaded executable")
+			ux.Misuse(out, "rslnk is not set up yet, run './rslnk.exe setup' on the downloaded executable")
 		} else {
 			ux.Fatal(out, "failed to locate rslnk proxy", err)
 		}
@@ -70,7 +70,7 @@ func runAdd(cmd *cobra.Command, args []string) {
 
 	var successAppndx string
 	if placeId != "" || universeId != "" {
-		successAppndx = fmt.Sprintf("(place: %s, universe: %s)", placeId, universeId)
+		successAppndx = fmt.Sprintf(" (place: %s, universe: %s)", placeId, universeId)
 	}
-	fmt.Fprintf(out, "successfully created a shortcut to %s%s", shortcutName, successAppndx)
+	fmt.Fprintf(out, "successfully created a shortcut to %s%s\n", shortcutName, successAppndx)
 }
