@@ -21,8 +21,6 @@ var addCmd = &cobra.Command{
 }
 
 func init() {
-	addCmd.PersistentFlags().Bool("apps", false, "add the shortcut to Windows Search Menu")
-
 	addCmd.Flags().String("place", "", "id of the place to open")
 	addCmd.Flags().String("universe", "", "id of the universe of the place")
 
@@ -63,14 +61,6 @@ func runAdd(cmd *cobra.Command, args []string) {
 	err = shortcuts.Create(shortcutName, self, studio, shortcutArgs)
 	if err != nil {
 		ux.Fatal(out, fmt.Sprintf("failed to create a shortcut in <%s>", shortcutName), err)
-	}
-
-	pinToApps, _ := cmd.Flags().GetBool("apps")
-	if pinToApps {
-		err = shortcuts.AddToApps(shortcutName)
-		if err != nil {
-			ux.Fatal(out, "failed to pin to app search", err)
-		}
 	}
 
 	var successAppndx string
