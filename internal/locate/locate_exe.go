@@ -30,8 +30,10 @@ func GetLatestVersionExecutable() (string, error) {
 				slog.Warn("version directory info issue", "error", err)
 				continue
 			}
-			if fi.ModTime().After(latest.modified) {
-				latest.path = filepath.Join(versionsDir, ds.Name())
+			exe := filepath.Join(versionsDir, ds.Name(), "RobloxStudioBeta.exe")
+			_, err = os.Stat(exe)
+			if fi.ModTime().After(latest.modified) && err == nil {
+				latest.path = exe
 				latest.modified = fi.ModTime()
 			}
 		}
@@ -40,11 +42,5 @@ func GetLatestVersionExecutable() (string, error) {
 		return "", fmt.Errorf("no version found in: %s", versionsDir)
 	}
 
-	latestExe := filepath.Join(latest.path, "RobloxStudioBeta.exe")
-	_, err = os.Stat(latestExe)
-	if err != nil {
-		return "", fmt.Errorf("no Roblox Studio installation found in: %s", versionsDir)
-	}
-
-	return latestExe, nil
+	return latest.path, nil
 }
