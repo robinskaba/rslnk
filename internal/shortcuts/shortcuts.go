@@ -109,7 +109,7 @@ func UpdatePinnedShortcutIcons(originalShortcutPath, latestStudioExe string) err
 					args = prop.ToString()
 				}
 
-				if strings.EqualFold(target, originalShortcutPath) || (strings.EqualFold(target, origTarget) && strings.EqualFold(args, origArgs)) {
+				if strings.EqualFold(target, originalShortcutPath) || (origTarget != "" && strings.EqualFold(target, origTarget) && strings.EqualFold(args, origArgs)) {
 					oleutil.PutProperty(s, "IconLocation", latestStudioExe+", 0")
 					_, err = oleutil.CallMethod(s, "Save")
 					return err
