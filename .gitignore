@@ -1,4 +1,4 @@
 releases/
-build.bat
+*.bat
 *.lnk
 *.exe
