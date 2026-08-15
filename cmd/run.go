@@ -3,6 +3,7 @@ package cmd
 import (
 	"fmt"
 	"os/exec"
+	"strings"
 
 	"github.com/robinskaba/rslnk/internal/locate"
 	"github.com/robinskaba/rslnk/internal/shortcuts"
@@ -43,9 +44,16 @@ func runRunCmd(cmd *cobra.Command, args []string) {
 	// update shortcut icon with latest versions
 	self, _ := cmd.Flags().GetString("self")
 	if self != "" {
+		if !strings.HasSuffix(self, ".lnk") {
+			self += ".lnk"
+		}
 		err = shortcuts.UpdateIconToExe(self, lastVersion)
 		if err != nil {
 			ux.Warning(out, "failed to update shortcut icon", err)
+		}
+		err = shortcuts.UpdatePinnedShortcutIcons(self, lastVersion)
+		if err != nil {
+			ux.Warning(out, "failed to update pinned icons", err)
 		}
 	} else {
 		ux.Warning(out, "shortcut path should be specified", fmt.Errorf("missing shortcut path"))

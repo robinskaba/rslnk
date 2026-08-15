@@ -3,6 +3,7 @@ package cmd
 import (
 	"errors"
 	"fmt"
+	"path/filepath"
 
 	"github.com/robinskaba/rslnk/internal/app"
 	"github.com/robinskaba/rslnk/internal/locate"
@@ -32,8 +33,12 @@ func runAdd(cmd *cobra.Command, args []string) {
 	out := cmd.OutOrStdout()
 
 	shortcutName := args[0] // name or an absolute path
+	shortcutAbsPath, err := filepath.Abs(shortcutName)
+	if err != nil {
+		ux.Fatal(out, "failed to get shortcut path", err)
+	}
 
-	shortcutArgs := []string{"run"} // 'run' required to run the cmd command
+	shortcutArgs := []string{"run", "--self", fmt.Sprintf("\"%s\"", shortcutAbsPath)} // 'run' required to run the cmd command
 	placeId, _ := cmd.Flags().GetString("place")
 	universeId, _ := cmd.Flags().GetString("universe")
 	if placeId != "" || universeId != "" {
