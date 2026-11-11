@@ -15,7 +15,8 @@ Roblox Studio updates change the path of its executables, breaking pinned shortc
 ## Usage
 
 - `rslnk add "Roblox Studio"` - creates a Roblox Studio shortcut in the current directory
-- `rslnk add "Custom Place" --place PLACE_ID --universe UNIVERSE_ID` - creates a shortcut to a specific place in the current directory
+- `rslnk add "Custom Place" --places PLACE_ID --universe UNIVERSE_ID` - creates a shortcut to a specific place in the current directory
+- `rslnk add "Place A and Place B" --places PLACE_A_ID,PLACE_B_ID --universe UNIVERSE_ID` - shortcut opens multiple places
 
 Created shortcuts can then be pinned to Start or TaskBar and will persist across Roblox Studio updates.
 

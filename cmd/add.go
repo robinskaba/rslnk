@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"path/filepath"
+	"strings"
 
 	"github.com/robinskaba/rslnk/internal/app"
 	"github.com/robinskaba/rslnk/internal/locate"
@@ -21,7 +22,7 @@ var addCmd = &cobra.Command{
 }
 
 func init() {
-	addCmd.Flags().String("place", "", "id of the place to open")
+	addCmd.Flags().String("places", "", "id(s) of the place(s) to open")
 	addCmd.Flags().String("universe", "", "id of the universe of the place")
 
 	rootCmd.AddCommand(addCmd)
@@ -37,11 +38,16 @@ func runAdd(cmd *cobra.Command, args []string) {
 	}
 
 	shortcutArgs := []string{"run", "--self", fmt.Sprintf("\"%s\"", shortcutAbsPath)} // 'run' required to run the cmd command
-	placeId, _ := cmd.Flags().GetString("place")
+
+	placeIds, _ := cmd.Flags().GetString("places")
+	if !strings.HasSuffix(placeIds, ",") {
+		placeIds += ","
+	}
 	universeId, _ := cmd.Flags().GetString("universe")
-	if placeId != "" || universeId != "" {
-		shortcutArgs = append(shortcutArgs, []string{"--place", placeId, "--universe", universeId}...)
-	} else if !(placeId == "" && universeId == "") {
+
+	if placeIds != "," && universeId != "" {
+		shortcutArgs = append(shortcutArgs, []string{"--places", placeIds, "--universe", universeId}...)
+	} else {
 		ux.Misuse(out, "specify both place id and universe id, or neither")
 	}
 
@@ -64,8 +70,8 @@ func runAdd(cmd *cobra.Command, args []string) {
 	}
 
 	var successAppndx string
-	if placeId != "" || universeId != "" {
-		successAppndx = fmt.Sprintf(" (place: %s, universe: %s)", placeId, universeId)
+	if placeIds != "," || universeId != "" {
+		successAppndx = fmt.Sprintf(" (places: %s, universe: %s)", placeIds, universeId)
 	}
 	fmt.Fprintf(out, "successfully created a shortcut to %s%s\n", shortcutName, successAppndx)
 }

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os/exec"
 	"strings"
+	"time"
 
 	"github.com/robinskaba/rslnk/internal/locate"
 	"github.com/robinskaba/rslnk/internal/shortcuts"
@@ -19,7 +20,7 @@ var runCmd = &cobra.Command{
 }
 
 func init() {
-	runCmd.Flags().String("place", "", "id of the place to open")
+	runCmd.Flags().String("places", "", "id of the place to open")
 	runCmd.Flags().String("universe", "", "id of the universe to open")
 	runCmd.Flags().String("self", "", "path to the shortcut used") // path to the shortcut used
 	rootCmd.AddCommand(runCmd)
@@ -30,15 +31,6 @@ func runRunCmd(cmd *cobra.Command, args []string) {
 	lastVersion, err := locate.GetLatestVersionExecutable()
 	if err != nil {
 		ux.Fatal(out, "failed to locate Roblox Studio", err)
-	}
-
-	placeId, _ := cmd.Flags().GetString("place")
-	universeId, _ := cmd.Flags().GetString("universe")
-	var runArgs []string
-	if placeId != "" || universeId != "" {
-		runArgs = []string{"--task", "EditPlace", "--placeId", placeId, "--universeId", universeId}
-	} else if !(placeId == "" && universeId == "") {
-		ux.Misuse(out, "specify both place id and universe id, or neither")
 	}
 
 	// update shortcut icon with latest versions
@@ -59,10 +51,36 @@ func runRunCmd(cmd *cobra.Command, args []string) {
 		ux.Warning(out, "shortcut path should be specified", fmt.Errorf("missing shortcut path"))
 	}
 
+	// fetch run flags
+	placesFlag, _ := cmd.Flags().GetString("places")
+	placeIds := strings.Split(placesFlag, ",")
+	if placeIds[len(placeIds)-1] == "" {
+		placeIds = placeIds[:len(placeIds)-1]
+	}
+
+	universeId, _ := cmd.Flags().GetString("universe")
+	var runArgs [][]string
+	if (len(placeIds) >= 1 && placeIds[0] != "") || universeId != "" {
+		for _, placeId := range placeIds {
+			runArgs = append(runArgs, []string{"--task", "EditPlace", "--placeId", placeId, "--universeId", universeId})
+		}
+	} else if !((len(placeIds) == 0 || (len(placeIds) == 1 && placeIds[0] == "")) && universeId == "") {
+		ux.Misuse(out, "specify both place id and universe id, or neither")
+	}
+
+	for p, placeArgs := range runArgs {
+		err = runRobloxStudio(lastVersion, placeArgs)
+		if err != nil {
+			ux.Warning(out, "failed to start Roblox Studio", err)
+		}
+		if p < len(runArgs)-1 {
+			time.Sleep(500 * time.Millisecond)
+		}
+	}
+}
+
+func runRobloxStudio(lastVersion string, runArgs []string) error {
 	// launch roblox studio
 	rsCmd := exec.Command(lastVersion, runArgs...)
-	err = rsCmd.Start()
-	if err != nil {
-		ux.Fatal(out, "failed to start Roblox Studio", err)
-	}
+	return rsCmd.Start()
 }
