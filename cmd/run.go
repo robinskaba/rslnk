@@ -68,19 +68,44 @@ func runRunCmd(cmd *cobra.Command, args []string) {
 		ux.Misuse(out, "specify both place id and universe id, or neither")
 	}
 
-	for p, placeArgs := range runArgs {
-		err = runRobloxStudio(lastVersion, placeArgs)
+	if len(runArgs) == 0 {
+		return
+	}
+
+	// with several places, let the first instance finish logging in before starting the rest:
+	// instances that start together all refresh the same single-use login token and one gets logged out
+	before := locate.SnapshotStudioLogs()
+	exited, err := runRobloxStudio(lastVersion, runArgs[0])
+	if err != nil {
+		ux.Warning(out, "failed to start Roblox Studio", err)
+	} else if len(runArgs) > 1 {
+		err = locate.WaitForStudioLogin(before, exited, loginWaitTimeout)
 		if err != nil {
-			ux.Warning(out, "failed to start Roblox Studio", err)
+			ux.Warning(out, "opening remaining places without confirmed login", err)
 		}
-		if p < len(runArgs)-1 {
-			time.Sleep(500 * time.Millisecond)
+	}
+
+	for _, placeArgs := range runArgs[1:] {
+		time.Sleep(500 * time.Millisecond)
+		if _, err = runRobloxStudio(lastVersion, placeArgs); err != nil {
+			ux.Warning(out, "failed to start Roblox Studio", err)
 		}
 	}
 }
 
-func runRobloxStudio(lastVersion string, runArgs []string) error {
-	// launch roblox studio
+// long enough for the user to log in by hand if the first instance asks them to
+const loginWaitTimeout = 3 * time.Minute
+
+// runRobloxStudio launches Roblox Studio and returns a channel that is closed when the process exits
+func runRobloxStudio(lastVersion string, runArgs []string) (<-chan struct{}, error) {
 	rsCmd := exec.Command(lastVersion, runArgs...)
-	return rsCmd.Start()
+	if err := rsCmd.Start(); err != nil {
+		return nil, err
+	}
+	exited := make(chan struct{})
+	go func() {
+		rsCmd.Wait()
+		close(exited)
+	}()
+	return exited, nil
 }
