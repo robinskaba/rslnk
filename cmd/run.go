@@ -53,23 +53,19 @@ func runRunCmd(cmd *cobra.Command, args []string) {
 
 	// fetch run flags
 	placesFlag, _ := cmd.Flags().GetString("places")
-	placeIds := strings.Split(placesFlag, ",")
-	if placeIds[len(placeIds)-1] == "" {
-		placeIds = placeIds[:len(placeIds)-1]
-	}
-
+	placeIds := splitPlaceIds(placesFlag)
 	universeId, _ := cmd.Flags().GetString("universe")
-	var runArgs [][]string
-	if (len(placeIds) >= 1 && placeIds[0] != "") || universeId != "" {
-		for _, placeId := range placeIds {
-			runArgs = append(runArgs, []string{"--task", "EditPlace", "--placeId", placeId, "--universeId", universeId})
-		}
-	} else if !((len(placeIds) == 0 || (len(placeIds) == 1 && placeIds[0] == "")) && universeId == "") {
+
+	if (len(placeIds) > 0) != (universeId != "") {
 		ux.Misuse(out, "specify both place id and universe id, or neither")
 	}
 
+	var runArgs [][]string
+	for _, placeId := range placeIds {
+		runArgs = append(runArgs, []string{"--task", "EditPlace", "--placeId", placeId, "--universeId", universeId})
+	}
 	if len(runArgs) == 0 {
-		return
+		runArgs = [][]string{{}} // no places: open Roblox Studio itself
 	}
 
 	// with several places, let the first instance finish logging in before starting the rest:
@@ -91,6 +87,17 @@ func runRunCmd(cmd *cobra.Command, args []string) {
 			ux.Warning(out, "failed to start Roblox Studio", err)
 		}
 	}
+}
+
+// splitPlaceIds parses a comma-separated list of place ids, ignoring blanks and a trailing comma
+func splitPlaceIds(placesFlag string) []string {
+	var placeIds []string
+	for _, placeId := range strings.Split(placesFlag, ",") {
+		if placeId = strings.TrimSpace(placeId); placeId != "" {
+			placeIds = append(placeIds, placeId)
+		}
+	}
+	return placeIds
 }
 
 // long enough for the user to log in by hand if the first instance asks them to

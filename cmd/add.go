@@ -39,16 +39,16 @@ func runAdd(cmd *cobra.Command, args []string) {
 
 	shortcutArgs := []string{"run", "--self", fmt.Sprintf("\"%s\"", shortcutAbsPath)} // 'run' required to run the cmd command
 
-	placeIds, _ := cmd.Flags().GetString("places")
-	if !strings.HasSuffix(placeIds, ",") {
-		placeIds += ","
-	}
+	placesFlag, _ := cmd.Flags().GetString("places")
+	placeIds := splitPlaceIds(placesFlag)
 	universeId, _ := cmd.Flags().GetString("universe")
 
-	if placeIds != "," && universeId != "" {
-		shortcutArgs = append(shortcutArgs, []string{"--places", placeIds, "--universe", universeId}...)
-	} else {
+	if (len(placeIds) > 0) != (universeId != "") {
 		ux.Misuse(out, "specify both place id and universe id, or neither")
+	}
+	if len(placeIds) > 0 {
+		places := strings.Join(placeIds, ",") + ","
+		shortcutArgs = append(shortcutArgs, []string{"--places", places, "--universe", universeId}...)
 	}
 
 	self, err := app.GetBackgroundExe()
@@ -70,8 +70,8 @@ func runAdd(cmd *cobra.Command, args []string) {
 	}
 
 	var successAppndx string
-	if placeIds != "," || universeId != "" {
-		successAppndx = fmt.Sprintf(" (places: %s, universe: %s)", placeIds, universeId)
+	if len(placeIds) > 0 {
+		successAppndx = fmt.Sprintf(" (places: %s, universe: %s)", strings.Join(placeIds, ", "), universeId)
 	}
 	fmt.Fprintf(out, "successfully created a shortcut to %s%s\n", shortcutName, successAppndx)
 }
