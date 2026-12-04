@@ -24,6 +24,7 @@ var addCmd = &cobra.Command{
 func init() {
 	addCmd.Flags().String("places", "", "id(s) of the place(s) to open")
 	addCmd.Flags().String("universe", "", "id of the universe of the place")
+	addCmd.Flags().String("user", "", "Roblox user id of the account to open Studio as")
 
 	rootCmd.AddCommand(addCmd)
 }
@@ -51,6 +52,14 @@ func runAdd(cmd *cobra.Command, args []string) {
 		shortcutArgs = append(shortcutArgs, []string{"--places", places, "--universe", universeId}...)
 	}
 
+	userId, _ := cmd.Flags().GetString("user")
+	if userId != "" {
+		if !validUserId(userId) {
+			ux.Misuse(out, "user id must be a number")
+		}
+		shortcutArgs = append(shortcutArgs, "--user", userId)
+	}
+
 	self, err := app.GetBackgroundExe()
 	if err != nil {
 		if errors.Is(err, app.ErrNotSetup) {
@@ -69,9 +78,16 @@ func runAdd(cmd *cobra.Command, args []string) {
 		ux.Fatal(out, fmt.Sprintf("failed to create a shortcut in <%s>", shortcutName), err)
 	}
 
-	var successAppndx string
+	var details []string
 	if len(placeIds) > 0 {
-		successAppndx = fmt.Sprintf(" (places: %s, universe: %s)", strings.Join(placeIds, ", "), universeId)
+		details = append(details, fmt.Sprintf("places: %s, universe: %s", strings.Join(placeIds, ", "), universeId))
+	}
+	if userId != "" {
+		details = append(details, fmt.Sprintf("user: %s", userId))
+	}
+	var successAppndx string
+	if len(details) > 0 {
+		successAppndx = fmt.Sprintf(" (%s)", strings.Join(details, ", "))
 	}
 	fmt.Fprintf(out, "successfully created a shortcut to %s%s\n", shortcutName, successAppndx)
 }

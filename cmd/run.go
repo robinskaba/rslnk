@@ -22,6 +22,7 @@ var runCmd = &cobra.Command{
 func init() {
 	runCmd.Flags().String("places", "", "id of the place to open")
 	runCmd.Flags().String("universe", "", "id of the universe to open")
+	runCmd.Flags().String("user", "", "Roblox user id of the account to open Studio as")
 	runCmd.Flags().String("self", "", "path to the shortcut used") // path to the shortcut used
 	rootCmd.AddCommand(runCmd)
 }
@@ -60,12 +61,23 @@ func runRunCmd(cmd *cobra.Command, args []string) {
 		ux.Misuse(out, "specify both place id and universe id, or neither")
 	}
 
+	userId, _ := cmd.Flags().GetString("user")
+	if userId != "" && !validUserId(userId) {
+		ux.Misuse(out, "user id must be a number")
+	}
+
 	var runArgs [][]string
 	for _, placeId := range placeIds {
 		runArgs = append(runArgs, []string{"--task", "EditPlace", "--placeId", placeId, "--universeId", universeId})
 	}
 	if len(runArgs) == 0 {
 		runArgs = [][]string{{}} // no places: open Roblox Studio itself
+	}
+	if userId != "" {
+		// the same flag Studio's account switcher relaunches itself with; the account must already be signed in there
+		for i := range runArgs {
+			runArgs[i] = append(runArgs[i], "-userid", userId)
+		}
 	}
 
 	// with several places, let the first instance finish logging in before starting the rest:
@@ -98,6 +110,19 @@ func splitPlaceIds(placesFlag string) []string {
 		}
 	}
 	return placeIds
+}
+
+// validUserId reports whether userId is a non-empty string of digits
+func validUserId(userId string) bool {
+	if userId == "" {
+		return false
+	}
+	for _, r := range userId {
+		if r < '0' || r > '9' {
+			return false
+		}
+	}
+	return true
 }
 
 // long enough for the user to log in by hand if the first instance asks them to
