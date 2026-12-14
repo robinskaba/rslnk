@@ -1,0 +1,44 @@
+version: 2
+
+before:
+  hooks:
+    - go mod tidy
+builds:
+  - id: rslnk
+    binary: rslnk
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - windows
+    goarch:
+      - amd64
+    ldflags:
+      - -X github.com/robinskaba/rslnk/cmd.Version={{.Version}} # set Version variable in root.go to the one set by goreleaser
+  - id: background # launched by the shortcuts, built without a console window
+    binary: background
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - windows
+    goarch:
+      - amd64
+    ldflags:
+      - -H windowsgui
+      - -X github.com/robinskaba/rslnk/cmd.Version={{.Version}}
+
+archives:
+  - ids:
+      - rslnk
+      - background
+    formats:
+      - zip
+    name_template: "{{ .ProjectName }}-v{{ .Version }}"
+    files:
+      - none* # executables only
+
+checksum:
+  name_template: "checksums.txt"
+snapshot:
+  version_template: "{{ incpatch .Version }}-next"
+changelog:
+  disable: true
