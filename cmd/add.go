@@ -78,6 +78,20 @@ func runAdd(cmd *cobra.Command, args []string) {
 		ux.Fatal(out, fmt.Sprintf("failed to create a shortcut in <%s>", shortcutName), err)
 	}
 
+	// list the shortcut so its icon is kept up to date whichever shortcut gets launched
+	if lnkPath, err := app.ShortcutPath(shortcutAbsPath); err != nil {
+		ux.Warning(out, "failed to get shortcut path", err)
+	} else {
+		list, err := app.LoadShortcutList()
+		if err != nil {
+			ux.Warning(out, "failed to read shortcut list", err)
+		}
+		list.Add(lnkPath)
+		if err = list.Save(); err != nil {
+			ux.Warning(out, "failed to save shortcut list", err)
+		}
+	}
+
 	var details []string
 	if len(placeIds) > 0 {
 		details = append(details, fmt.Sprintf("places: %s, universe: %s", strings.Join(placeIds, ", "), universeId))

@@ -2,10 +2,12 @@ package cmd
 
 import (
 	"fmt"
+	"io"
 	"os/exec"
 	"strings"
 	"time"
 
+	"github.com/robinskaba/rslnk/internal/app"
 	"github.com/robinskaba/rslnk/internal/locate"
 	"github.com/robinskaba/rslnk/internal/shortcuts"
 	"github.com/robinskaba/rslnk/internal/ux"
@@ -34,23 +36,12 @@ func runRunCmd(cmd *cobra.Command, args []string) {
 		ux.Fatal(out, "failed to locate Roblox Studio", err)
 	}
 
-	// update shortcut icon with latest versions
+	// update shortcut icons with latest versions
 	self, _ := cmd.Flags().GetString("self")
-	if self != "" {
-		if !strings.HasSuffix(self, ".lnk") {
-			self += ".lnk"
-		}
-		err = shortcuts.UpdateIconToExe(self, lastVersion)
-		if err != nil {
-			ux.Warning(out, "failed to update shortcut icon", err)
-		}
-		err = shortcuts.UpdatePinnedShortcutIcons(self, lastVersion)
-		if err != nil {
-			ux.Warning(out, "failed to update pinned icons", err)
-		}
-	} else {
+	if self == "" {
 		ux.Warning(out, "shortcut path should be specified", fmt.Errorf("missing shortcut path"))
 	}
+	updateShortcutIcons(out, self, lastVersion)
 
 	// fetch run flags
 	placesFlag, _ := cmd.Flags().GetString("places")
@@ -98,6 +89,70 @@ func runRunCmd(cmd *cobra.Command, args []string) {
 		if _, err = runRobloxStudio(lastVersion, placeArgs); err != nil {
 			ux.Warning(out, "failed to start Roblox Studio", err)
 		}
+	}
+}
+
+// updateShortcutIcons points the icons of every known shortcut at studioExe once Roblox Studio updates,
+// so all shortcuts stay current whichever one is launched. The launched shortcut is added to the list,
+// which is how shortcuts made before the list existed join it
+func updateShortcutIcons(out io.Writer, self, studioExe string) {
+	background, err := app.GetBackgroundExe()
+	if err != nil {
+		ux.Warning(out, "failed to locate rslnk proxy", err)
+		return
+	}
+
+	list, err := app.LoadShortcutList()
+	if err != nil {
+		ux.Warning(out, "failed to read shortcut list", err)
+	}
+
+	added := false
+	if self != "" {
+		if self, err = app.ShortcutPath(self); err != nil {
+			ux.Warning(out, "failed to get shortcut path", err)
+			self = ""
+		} else {
+			added = list.Add(self)
+		}
+	}
+
+	upToDate := strings.EqualFold(list.IconExe, studioExe)
+	if upToDate && !added {
+		return
+	}
+
+	// when the icons are up to date only a newly listed shortcut needs updating: its icon may predate the list
+	failed := false
+	var kept []string
+	for _, lnk := range list.Shortcuts {
+		if upToDate && !strings.EqualFold(lnk, self) {
+			kept = append(kept, lnk)
+			continue
+		}
+		ours, err := shortcuts.UpdateIcon(lnk, background, studioExe)
+		if err != nil {
+			ux.Warning(out, fmt.Sprintf("failed to update icon of <%s>", lnk), err)
+			failed = true
+		}
+		if ours {
+			kept = append(kept, lnk) // drop shortcuts that were deleted or no longer launch rslnk
+		}
+	}
+	list.Shortcuts = kept
+
+	if !upToDate {
+		if err = shortcuts.UpdatePinnedShortcutIcons(background, studioExe); err != nil {
+			ux.Warning(out, "failed to update pinned icons", err)
+			failed = true
+		}
+		if !failed { // otherwise try again on the next launch
+			list.IconExe = studioExe
+		}
+	}
+
+	if err = list.Save(); err != nil {
+		ux.Warning(out, "failed to save shortcut list", err)
 	}
 }
 
