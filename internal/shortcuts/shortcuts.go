@@ -50,17 +50,6 @@ func Create(where string, executable string, studio string, arguments []string) 
 	})
 }
 
-func getShortcutTarget(lnkPath string) string {
-	var target string
-	_ = withShortcut(lnkPath, func(s *ole.IDispatch) error {
-		if prop, err := oleutil.GetProperty(s, "TargetPath"); err == nil && prop.Value() != nil {
-			target = prop.ToString()
-		}
-		return nil
-	})
-	return target
-}
-
 // UpdateIcon sets the icon of the shortcut at lnkPath to iconExe when the shortcut targets targetExe,
 // saving it only if the icon differs. It reports false when the shortcut no longer exists or targets
 // something else, and true otherwise, including when it could not be read
